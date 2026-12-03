@@ -24,3 +24,8 @@ The developer account is a personal account, so production access needs a closed
 ## Moving accounts from a sideloaded build
 
 A build signed with a different key or package name installs as a separate app. Export a backup in the old app, then restore it in Universoft Authenticator; backup files from earlier builds (`hakan-authenticator-backup` format) are still accepted.
+
+## Checks before an upload
+
+- 16 KB pages (required for targetSdk 35+): `zipalign -c -P 16 -v 4 app-release.apk` reports every `.so` as OK, and `objdump -p <lib>.so` shows `LOAD` alignment `2**14`.
+- Screenshots: the long side may be at most twice the short side, so 1080 × 2400 phone captures are padded to 1200 × 2400 with the app background `#07070C`. Debug builds skip `FLAG_SECURE`; capture them on a headless emulator (`emulator -avd <avd> -no-window -gpu guest`) with demo accounts only.
