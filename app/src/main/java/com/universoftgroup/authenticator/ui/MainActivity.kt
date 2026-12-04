@@ -4,6 +4,7 @@ import com.universoftgroup.authenticator.R
 import android.content.pm.ApplicationInfo
 import android.os.Build
 import android.os.Bundle
+import android.os.SystemClock
 import android.view.WindowManager
 import androidx.activity.compose.setContent
 import androidx.biometric.BiometricManager
@@ -28,6 +29,7 @@ class MainActivity : FragmentActivity() {
     // The prompt opens by itself once per return to the foreground; after a cancel only the button opens it,
     // because the prompt itself pauses and resumes the activity and would otherwise reopen in a loop.
     private var autoPromptPending = false
+    private var pickerStoppedAt = 0L
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -47,6 +49,12 @@ class MainActivity : FragmentActivity() {
 
     override fun onStart() {
         super.onStart()
+        // A picker abandoned for longer than the grace period does not keep the vault open.
+        if (unlocked && pickerStoppedAt != 0L && SystemClock.elapsedRealtime() - pickerStoppedAt > PICKER_GRACE_MS) {
+            state.pickerOpen = false
+            lock()
+        }
+        pickerStoppedAt = 0L
         autoPromptPending = !unlocked
     }
 
@@ -61,10 +69,18 @@ class MainActivity : FragmentActivity() {
     override fun onStop() {
         super.onStop()
         // No cancel here: the device PIN screen is a separate activity and stops this one mid-authentication.
-        if (!isChangingConfigurations) {
-            unlocked = false
-            state.clear()
+        if (isChangingConfigurations) return
+        // The file picker of a backup stops this activity; locking then would drop the dialog and its result.
+        if (state.pickerOpen) {
+            pickerStoppedAt = SystemClock.elapsedRealtime()
+            return
         }
+        lock()
+    }
+
+    private fun lock() {
+        unlocked = false
+        state.clear()
     }
 
     private val callback = object : BiometricPrompt.AuthenticationCallback() {
@@ -102,6 +118,7 @@ class MainActivity : FragmentActivity() {
     }
 
     private companion object {
+        const val PICKER_GRACE_MS = 5 * 60 * 1000L
         val SILENT_ERRORS = setOf(
             BiometricPrompt.ERROR_USER_CANCELED,
             BiometricPrompt.ERROR_NEGATIVE_BUTTON,

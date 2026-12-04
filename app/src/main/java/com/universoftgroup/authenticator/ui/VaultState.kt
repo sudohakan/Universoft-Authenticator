@@ -9,6 +9,9 @@ class VaultState(private val store: VaultStore, private val loadError: (String) 
     val accounts = mutableStateListOf<Account>()
     val error = mutableStateOf<String?>(null)
 
+    /** True while a system file picker opened by the app is on screen: leaving for it must not lock the vault. */
+    var pickerOpen = false
+
     fun reload() {
         accounts.clear()
         try {
@@ -23,9 +26,11 @@ class VaultState(private val store: VaultStore, private val loadError: (String) 
 
     /** Adds the accounts not already present (same secret and label); returns how many were added. */
     fun addAll(incoming: List<Account>): Int {
-        val fresh = incoming.filter { n -> accounts.none { it.secret == n.secret && it.label == n.label } }
+        // Base on the stored list, not the in-memory one: a cleared list would otherwise overwrite the vault.
+        val current = store.load()
+        val fresh = incoming.filter { n -> current.none { it.secret == n.secret && it.label == n.label } }
         if (fresh.isEmpty()) return 0
-        persist(accounts + fresh)
+        persist(current + fresh)
         return fresh.size
     }
 

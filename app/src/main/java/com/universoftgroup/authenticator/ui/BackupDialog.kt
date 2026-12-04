@@ -37,6 +37,7 @@ fun BackupDialog(mode: BackupMode, state: VaultState, onClose: () -> Unit) {
     var done by remember { mutableStateOf(false) }
 
     val create = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri: Uri? ->
+        state.pickerOpen = false
         if (uri == null) return@rememberLauncherForActivityResult
         message = try {
             val file = BackupCrypto.encrypt(Account.listToJson(state.accounts.toList()), password.toCharArray())
@@ -48,6 +49,7 @@ fun BackupDialog(mode: BackupMode, state: VaultState, onClose: () -> Unit) {
         }
     }
     val open = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
+        state.pickerOpen = false
         if (uri == null) return@rememberLauncherForActivityResult
         message = try {
             val bytes = context.contentResolver.openInputStream(uri)!!.use { it.readNBytes(MAX_BACKUP_BYTES + 1) }
@@ -85,8 +87,8 @@ fun BackupDialog(mode: BackupMode, state: VaultState, onClose: () -> Unit) {
                     when {
                         password.length < 8 -> message = context.getString(R.string.password_short)
                         isExport && password != repeat -> message = context.getString(R.string.password_mismatch)
-                        isExport -> create.launch("universoft-authenticator-${LocalDate.now()}.json")
-                        else -> open.launch(arrayOf("application/json", "application/octet-stream", "*/*"))
+                        isExport -> { state.pickerOpen = true; create.launch("universoft-authenticator-${LocalDate.now()}.json") }
+                        else -> { state.pickerOpen = true; open.launch(arrayOf("application/json", "application/octet-stream", "*/*")) }
                     }
                 }) { Text(stringResource(if (isExport) R.string.save_file else R.string.choose_file)) }
             }
