@@ -8,7 +8,7 @@ Package name: `com.universoftgroup.authenticator` (permanent once the first buil
 2. `./gradlew testDebugUnitTest bundleRelease`
 3. Upload `app/build/outputs/bundle/release/app-release.aab`.
 
-The bundle is signed with the upload key from `~/.config/universoft-authenticator/signing.properties`; without that file `bundleRelease` stops with an error outside CI. Play App Signing keeps the app signing key; a lost upload key is reset from Play Console, the app signing key never changes.
+The bundle is signed with the upload key from `~/.config/universoft-authenticator/signing.properties`; without that file `bundleRelease` stops with an error outside CI. When Play App Signing is set up for the app, choose to use your own app signing key and upload this same key (Play Console export flow): Hakan's phone already runs a build signed with it, so Play updates install over it without a reinstall. Play then keeps the app signing key; the app signing key never changes after the first release.
 
 ## First publication
 
