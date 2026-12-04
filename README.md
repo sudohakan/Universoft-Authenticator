@@ -59,7 +59,7 @@ Report a vulnerability as described in [SECURITY.md](SECURITY.md). What the app 
 ./gradlew testDebugUnitTest   # RFC 6238 / RFC 4226 / RFC 4648 vectors, URI parsing, backup crypto
 ```
 
-CI runs the unit tests and a release build on every pull request and every push to `main`.
+CI runs the unit tests and a release build on every push to `main`.
 
 ## Project structure
 
